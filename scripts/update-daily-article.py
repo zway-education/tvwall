@@ -1,7 +1,7 @@
 """Refresh the TV wall's one-article page from K12 Daily's published index."""
 
 from datetime import datetime, timezone
-from html import escape
+from html import escape, unescape
 from html.parser import HTMLParser
 from io import BytesIO
 import json
@@ -15,6 +15,7 @@ from PIL import Image
 
 
 SOURCE = "https://k12daily.vercel.app/"
+LAYOUT = "point-20261209"
 ROOT = Path(__file__).resolve().parents[1]
 START = "<!-- DAILY_ARTICLE_CONTENT_START -->"
 END = "<!-- DAILY_ARTICLE_CONTENT_END -->"
@@ -113,8 +114,37 @@ def main():
     axis = article.get("axis", "")
     topic = axis.split("｜", 1)[-1].strip() if "｜" in axis else axis
     weekday = date.split(" ")[-1]
-    display_title = escape(headline).replace("——", "——<wbr>").replace("，", "，<wbr>")
-    display_excerpt = escape(excerpt)
+    # KWJ 2026-12-09: right side needs less text and a tidy layout.
+    # Title breaks at commas (comma removed, no line ends with a comma);
+    display_title = "<br>".join(escape(part) for part in re.split(r"[，,]", headline.replace("——", "——<wbr>")) if part)
+    display_title = display_title.replace("&lt;wbr&gt;", "<wbr>")
+    # KWJ 2026-12-09: 摘要要寫「重點」（看完知道所以呢），不是開場故事。
+    # 用文章頁的重點句（class="hook"），去掉「…研究發現，」和「比起…」的鋪陳，
+    # 在逗號、句號處換行並拿掉行尾標點；太長只留第一句。
+    point = ""
+    hook = re.search(r'class="hook"[^>]*>(.*?)</', download(article_url).decode("utf-8"), re.S)
+    if hook:
+        point = unescape(re.sub(r"<[^>]+>", "", hook.group(1))).strip()
+    if not point:
+        point = [s for s in re.split(r"(?<=[。！？])", excerpt) if s.strip()][-1]
+    # 每晚更新時先由 Claude 依文章重點寫好一句給家長的「所以呢」，
+    # 放在 assets/daily-article-point.json（{"url": 文章網址, "lines": [兩行]}）；網址對得上就用它。
+    written_lines = []
+    point_path = ROOT / "assets" / "daily-article-point.json"
+    if point_path.exists():
+        written = json.loads(point_path.read_text(encoding="utf-8"))
+        if written.get("url") == article_url and written.get("lines"):
+            written_lines = [line.strip() for line in written["lines"] if line.strip()]
+    sentences = [s for s in re.split(r"[。！？]", point) if s.strip()]
+    lines = []
+    for sentence in sentences:
+        clauses = [c.strip() for c in re.split(r"[，,；]", sentence) if c.strip()]
+        if lines and len(lines) + len(clauses) > 3:
+            break
+        lines += clauses
+    if written_lines:
+        lines = written_lines
+    display_excerpt = "<br>".join(escape(line) for line in lines[:3])
     if article_url.endswith("/2026-09/parenting_essence_2026-09-17.html"):
         for phrase in ("飯桌上安靜了大概三秒。", "他爸爸夾菜的手停在半空，", "媽媽先笑了一下，", "高二下就要選組，"):
             display_excerpt = display_excerpt.replace(
@@ -127,7 +157,7 @@ def main():
         old = json.loads(metadata_path.read_text(encoding="utf-8"))
         current_fields = {"url": article_url, "title": title, "headline": headline,
                           "excerpt": excerpt, "date": date, "cover": cover_url,
-                          "audience": audience, "topic": topic}
+                          "audience": audience, "topic": topic, "layout": LAYOUT, "point": display_excerpt}
         if all(old.get(key) == value for key, value in current_fields.items()) and cover_path.read_bytes() == cover:
             print(f"UNCHANGED {article_url}")
             return
@@ -142,8 +172,8 @@ def main():
     section = f'''<section class="slide daily-article" aria-label="覺知教養每日精華文章">
       <div class="daily-article__body">
         <div class="daily-article__copy">
-          <div class="daily-article__meta"><span class="daily-article__today">今日</span><span class="daily-article__topic">{escape(topic)}</span><span class="daily-article__audience">{escape(audience)}｜{escape(weekday)}</span></div>
-          <h1 class="{'is-long' if len(headline) > 46 else ''}">{display_title}</h1>
+          <div class="daily-article__meta"><span class="daily-article__today">今日</span><span class="daily-article__topic">{escape(topic)}</span></div>
+          <h1 class="{'is-long' if len(headline) > 30 else ''}">{display_title}</h1>
           <p class="daily-article__excerpt">{display_excerpt}</p>
           <div class="daily-article__foot"><span class="daily-article__cta">掃碼閱讀全文 →</span><span class="daily-article__date">{escape(date.split(' ')[0].replace('-', '.'))}</span></div>
         </div>
@@ -174,6 +204,8 @@ def main():
         "cover": cover_url,
         "audience": audience,
         "topic": topic,
+        "layout": LAYOUT,
+        "point": display_excerpt,
         "updatedAt": datetime.now(timezone.utc).isoformat()
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"UPDATED {article_url}")

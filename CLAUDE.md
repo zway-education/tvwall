@@ -23,7 +23,7 @@ K12覺知素養教育學苑櫃檯電視牆,**Chrome kiosk + 雲端同步**。
   - **10 秒無操作 → 自動進播放**(kiosk 友善;起始畫面上有互動會重置 10 秒)
   - `embedded=1` 時起始畫面立即隱藏(EDIT 預覽 iframe 直接播放)
 - **PLAY 模式**:7 張 slide 輪播,公眾看到的
-- **進入 EDIT 模式**(工程師)兩條路,都要密碼 **`63811`**:
+- **進入 EDIT 模式**(工程師)兩條路,都要密碼 **`（已移除）`**:
   - 起始畫面點「🔧 進入後台」→ 數字鍵盤
   - PLAY 模式中**長按 LOGO 3 秒**(隱藏手勢,公眾不知道)→ 數字鍵盤
   - 密碼常數 `ENGINEER_PASSCODE` 在 index.html 的 `<script>` 內
@@ -113,7 +113,7 @@ K12覺知素養教育學苑櫃檯電視牆,**Chrome kiosk + 雲端同步**。
 
 ## API 規格(tvwall_api.gs)
 
-- **API_KEY** (在 .gs 內常數):`tvw_K12_AwarenessSEL_2026_secure_key_v1`
+- **API_KEY** (在 .gs 內常數):`（已移除，要用時換新的）`
   - 要換的話 cloud_config.js 也要同步換
 - **doGet** ・ `?action=get&key=<API_KEY>` → 回傳 `{ok, config, updated_at, updated_by}`
 - **doPost** ・ body `{key, config, updated_by}` → 寫入 Sheet,回傳 `{ok, updated_at}`

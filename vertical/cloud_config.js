@@ -24,7 +24,7 @@ window.TVWALL_API = {
 
   // 🔐 API 密鑰(直式專屬,別跟橫式共用)
   //   跟 vertical/cloud_setup/tvwall_api.gs 內 API_KEY 對齊
-  key: "tvw_K12_AwarenessSEL_2026_VERTICAL_secure_key_v1",
+  key: "",
 
   // ⏱ 雲端同步頻率(毫秒)
   pollInterval: 30000,

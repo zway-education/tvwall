@@ -190,7 +190,7 @@
    ════════════════════════════════════════════════════════════ */
 
 // ── 密碼(client-side gate;非高安全,僅擋非操作者。app 公開於 Vercel)──
-const ADMIN_PASS = '63811';
+const ADMIN_PASS = null;
 function tryUnlock(){
   const v = document.getElementById('lock-input').value.trim();
   if (v === ADMIN_PASS){

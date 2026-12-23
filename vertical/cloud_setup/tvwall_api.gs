@@ -25,7 +25,7 @@
  * ╚════════════════════════════════════════════════════════════════╝
  */
 
-const API_KEY = "tvw_K12_AwarenessSEL_2026_VERTICAL_secure_key_v1";
+const API_KEY = "（已移除，要用時換新的）";
 const CONFIG_SHEET_NAME = "config";
 const LOG_SHEET_NAME = "log";
 const CELL_CHUNK_SIZE = 45000;  // Sheet 單格上限 5 萬字元,留餘裕
